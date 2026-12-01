@@ -1,3 +1,9 @@
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
 .article-title,
 .article-preview {
   display: -webkit-box;
@@ -5,9 +11,73 @@
   -webkit-box-orient: vertical;
 }
 
+.article-card-header {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.article-card-heading {
+  min-width: 0;
+  flex: 1;
+}
+
+.article-card-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.25rem;
+}
+
+.article-edit-link {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 2.5rem;
+  place-items: center;
+  border-radius: var(--button-radius);
+  color: var(--color-sage);
+  text-decoration: none;
+}
+
+.article-edit-link:hover {
+  background: var(--color-sage-soft);
+}
+
+.article-delete-button {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 0;
+  border-radius: var(--button-radius);
+  background: transparent;
+  color: #b42318;
+  cursor: pointer;
+}
+
+.article-delete-button:hover:not(:disabled) {
+  background: #fef3f2;
+}
+
+.article-delete-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .article-title {
   -webkit-line-clamp: 1;
   line-clamp: 1;
+}
+
+.article-title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.article-title-link:hover {
+  color: var(--color-sage);
 }
 
 .article-preview {

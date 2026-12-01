@@ -47,6 +47,7 @@
 .write-form button {
   justify-self: start;
   border: 0;
+  border-radius: var(--button-radius);
   padding: 0.7rem 1rem;
   background: #536b55;
   color: #fff;

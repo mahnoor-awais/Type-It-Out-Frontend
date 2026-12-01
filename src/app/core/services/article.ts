@@ -4,9 +4,13 @@ import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../../constants/api.constants';
 import {
   Article,
+  ArticleCommentsResponse,
   ArticleLikeActionResponse,
   ArticleLikesResponse,
+  CreateCommentRequest,
   CreateArticleRequest,
+  UpdateArticleRequest,
+  UpdateArticleResponse,
 } from '../models/article.models';
 
 @Injectable({ providedIn: 'root' })
@@ -15,6 +19,26 @@ export class ArticleService {
 
   getArticles(): Observable<Article[]> {
     return this.http.get<Article[]>(`${API_BASE_URL}/Articles/articles`);
+  }
+
+  getArticleById(articleId: number): Observable<Article> {
+    return this.http.get<Article>(`${API_BASE_URL}/Articles/articleDetail`, {
+      params: { id: articleId },
+    });
+  }
+
+  getArticleComments(articleId: number): Observable<ArticleCommentsResponse> {
+    return this.http.get<ArticleCommentsResponse>(`${API_BASE_URL}/Articles/${articleId}/comments`);
+  }
+
+  addArticleComment(articleId: number, request: CreateCommentRequest): Observable<unknown> {
+    return this.http.post<unknown>(`${API_BASE_URL}/Articles/${articleId}/comments`, request);
+  }
+
+  deleteArticleComment(articleId: number, commentId: number): Observable<unknown> {
+    return this.http.delete<unknown>(
+      `${API_BASE_URL}/Articles/${articleId}/comments/${commentId}`,
+    );
   }
 
   getFollowingArticles(): Observable<Article[]> {
@@ -31,6 +55,17 @@ export class ArticleService {
 
   createArticle(request: CreateArticleRequest): Observable<unknown> {
     return this.http.post<unknown>(`${API_BASE_URL}/Articles/articles`, request);
+  }
+
+  updateArticle(
+    articleId: number,
+    request: UpdateArticleRequest,
+  ): Observable<UpdateArticleResponse> {
+    return this.http.put<UpdateArticleResponse>(`${API_BASE_URL}/Articles/${articleId}`, request);
+  }
+
+  deleteArticle(articleId: number): Observable<unknown> {
+    return this.http.delete<unknown>(`${API_BASE_URL}/Articles/${articleId}`);
   }
 
   getArticleLikes(articleId: number): Observable<ArticleLikesResponse> {
