@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, TimeoutError, timeout } from 'rxjs';
 import { AuthService } from '../../../core/services/auth';
 
 @Component({
@@ -40,7 +40,7 @@ export class Login {
     this.errorMessage = '';
     this.authService
       .login(this.form.getRawValue())
-      .pipe(finalize(() => (this.isLoading = false)))
+      .pipe(timeout({ first: 30_000 }), finalize(() => (this.isLoading = false)))
       .subscribe({
         next: () => void this.router.navigateByUrl('/'),
         error: (error: unknown) => {
@@ -53,6 +53,10 @@ export class Login {
   }
 
   private getErrorMessage(error: unknown, fallback: string): string {
+    if (error instanceof TimeoutError) {
+      return 'Login is taking longer than expected. Please try again.';
+    }
+
     if (error instanceof HttpErrorResponse && error.status === 0) {
       return 'Unable to reach the server. Check your connection and try again.';
     }

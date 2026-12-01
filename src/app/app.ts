@@ -5,6 +5,7 @@ import { filter, map } from 'rxjs';
 import { AuthService } from './core/services/auth';
 import { ArticleSearchState } from './core/services/article-search';
 import { Navbar } from './shared/navbar/navbar';
+import { LoadingOverlay } from './shared/loading-overlay/loading-overlay';
 
 function isShellRoute(url: string): boolean {
   const path = url.split(/[?#]/, 1)[0];
@@ -12,7 +13,7 @@ function isShellRoute(url: string): boolean {
 }
 
 @Component({
-  imports: [Navbar, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [LoadingOverlay, Navbar, RouterLink, RouterLinkActive, RouterOutlet],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
