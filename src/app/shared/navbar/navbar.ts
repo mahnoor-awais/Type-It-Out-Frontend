@@ -1,5 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, EventEmitter, OnInit, Output, inject, signal } from '@angular/core';
+import { Component, DestroyRef, EventEmitter, OnInit, Output, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../core/services/auth';
 import { UserProfile } from '../../core/models/user.models';
@@ -7,12 +9,13 @@ import { UserService } from '../../core/services/user';
 
 @Component({
   standalone: true,
-  imports: [],
+  imports: [RouterLink],
   selector: 'app-navbar',
   styleUrl: './navbar.css',
   templateUrl: './navbar.html',
 })
 export class Navbar implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly authService = inject(AuthService);
   private readonly userService = inject(UserService);
 
@@ -24,6 +27,21 @@ export class Navbar implements OnInit {
   readonly profileError = signal('');
 
   ngOnInit(): void {
+    this.userService.profileUpdates
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((updatedProfile) => {
+        this.user.update((profile) =>
+          profile
+            ? {
+                ...profile,
+                username: updatedProfile.username,
+                bio: updatedProfile.bio,
+                profileImageUrl: updatedProfile.profileImageUrl,
+              }
+            : profile,
+        );
+      });
+
     const userId = this.authService.getUserId();
     if (userId === null) {
       this.isLoadingProfile.set(false);

@@ -1,0 +1,192 @@
+<main class="profile-page">
+  @if (isLoadingProfile()) {
+    <p class="profile-status" role="status">Loading profile...</p>
+  } @else if (profileError()) {
+    <p class="profile-error" role="alert">{{ profileError() }}</p>
+  } @else if (profile(); as currentProfile) {
+    <section class="profile-header" aria-labelledby="profile-heading">
+      @if (currentProfile.profileImageUrl) {
+        <img class="profile-avatar" [src]="currentProfile.profileImageUrl" alt="" />
+      } @else {
+        <span class="profile-avatar profile-avatar-fallback" aria-hidden="true">
+          {{ getInitial(currentProfile.username) }}
+        </span>
+      }
+      <div>
+        <h1 id="profile-heading" class="profile-username">{{ currentProfile.username }}</h1>
+        @if (currentProfile.bio) {
+          <p class="profile-bio">{{ currentProfile.bio }}</p>
+        } @else {
+          <p class="profile-bio profile-bio-empty">No bio yet.</p>
+        }
+      </div>
+    </section>
+
+    <section class="profile-connections" aria-label="Followers and following">
+      <section class="profile-connection-section" aria-labelledby="followers-heading">
+        <h2 id="followers-heading" class="profile-section-heading">
+          Followers <span>({{ currentProfile.followersCount }})</span>
+        </h2>
+        @if (isLoadingFollowers()) {
+          <p class="profile-status" role="status">Loading followers...</p>
+        } @else if (followersError()) {
+          <p class="profile-error" role="alert">{{ followersError() }}</p>
+        } @else if (followers().length === 0) {
+          <p class="profile-empty">No followers yet.</p>
+        } @else {
+          <ul class="connection-list">
+            @for (follower of followers(); track follower.id) {
+              <li class="connection-item">
+                @if (follower.profileImageUrl) {
+                  <img class="connection-avatar" [src]="follower.profileImageUrl" alt="" />
+                } @else {
+                  <span class="connection-avatar connection-avatar-fallback" aria-hidden="true">
+                    {{ getInitial(follower.username) }}
+                  </span>
+                }
+                <a
+                  class="connection-username"
+                  [routerLink]="['/profile', follower.username]"
+                  [state]="{ username: follower.username, userId: follower.id }"
+                >
+                  {{ follower.username }}
+                </a>
+                @if (follower.id !== currentProfile.id) {
+                  <button
+                    class="follow-toggle"
+                    type="button"
+                    [disabled]="pendingFollowIds().has(follower.id)"
+                    (click)="toggleFollow(follower)"
+                  >
+                    @if (pendingFollowIds().has(follower.id)) {
+                      Updating...
+                    } @else {
+                      {{ isFollowingUser(follower.id) ? 'Unfollow' : 'Follow' }}
+                    }
+                  </button>
+                }
+                @if (followErrors()[follower.id]; as followError) {
+                  <span class="follow-error" role="alert">{{ followError }}</span>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="profile-connection-section" aria-labelledby="following-heading">
+        <h2 id="following-heading" class="profile-section-heading">
+          Following <span>({{ currentProfile.followingCount }})</span>
+        </h2>
+        @if (isLoadingFollowing()) {
+          <p class="profile-status" role="status">Loading following...</p>
+        } @else if (followingError()) {
+          <p class="profile-error" role="alert">{{ followingError() }}</p>
+        } @else if (following().length === 0) {
+          <p class="profile-empty">You aren't following anyone yet.</p>
+        } @else {
+          <ul class="connection-list">
+            @for (user of following(); track user.id) {
+              <li class="connection-item">
+                @if (user.profileImageUrl) {
+                  <img class="connection-avatar" [src]="user.profileImageUrl" alt="" />
+                } @else {
+                  <span class="connection-avatar connection-avatar-fallback" aria-hidden="true">
+                    {{ getInitial(user.username) }}
+                  </span>
+                }
+                <a
+                  class="connection-username"
+                  [routerLink]="['/profile', user.username]"
+                  [state]="{ username: user.username, userId: user.id }"
+                >
+                  {{ user.username }}
+                </a>
+                @if (user.id !== currentProfile.id) {
+                  <button
+                    class="follow-toggle"
+                    type="button"
+                    [disabled]="pendingFollowIds().has(user.id)"
+                    (click)="toggleFollow(user)"
+                  >
+                    @if (pendingFollowIds().has(user.id)) {
+                      Updating...
+                    } @else {
+                      {{ isFollowingUser(user.id) ? 'Unfollow' : 'Follow' }}
+                    }
+                  </button>
+                }
+                @if (followErrors()[user.id]; as followError) {
+                  <span class="follow-error" role="alert">{{ followError }}</span>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </section>
+
+    <section class="profile-edit" aria-labelledby="profile-edit-heading">
+      <h2 id="profile-edit-heading" class="profile-section-heading">Update profile</h2>
+      <form class="profile-form" [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
+        <label for="profile-username">Username</label>
+        <input
+          id="profile-username"
+          type="text"
+          maxlength="50"
+          autocomplete="username"
+          formControlName="username"
+          [attr.aria-invalid]="
+            profileForm.controls.username.invalid && profileForm.controls.username.touched
+          "
+        />
+        @if (profileForm.controls.username.invalid && profileForm.controls.username.touched) {
+          <p class="profile-error">Username is required and must be between 3 and 50 characters.</p>
+        }
+
+        <label for="profile-bio">Bio</label>
+        <textarea id="profile-bio" rows="4" maxlength="500" formControlName="bio"></textarea>
+        @if (profileForm.controls.bio.invalid && profileForm.controls.bio.touched) {
+          <p class="profile-error">Bio must be 500 characters or fewer.</p>
+        }
+
+        <label for="profile-image-url">Profile image URL</label>
+        <input
+          id="profile-image-url"
+          type="url"
+          maxlength="500"
+          autocomplete="url"
+          placeholder="https://example.com/image.jpg"
+          formControlName="profileImageUrl"
+          [attr.aria-invalid]="
+            profileForm.controls.profileImageUrl.invalid &&
+            profileForm.controls.profileImageUrl.touched
+          "
+        />
+        @if (
+          profileForm.controls.profileImageUrl.invalid &&
+          profileForm.controls.profileImageUrl.touched
+        ) {
+          <p class="profile-error">Enter a valid HTTP or HTTPS image URL.</p>
+        }
+
+        @if (profileForm.controls.profileImageUrl.value; as imageUrl) {
+          @if (profileForm.controls.profileImageUrl.valid) {
+            <img class="profile-image-preview" [src]="imageUrl" alt="Profile image preview" />
+          }
+        }
+
+        @if (updateError()) {
+          <p class="profile-error" role="alert">{{ updateError() }}</p>
+        }
+        @if (updateSuccess()) {
+          <p class="profile-success" role="status">{{ updateSuccess() }}</p>
+        }
+
+        <button type="submit" [disabled]="isSavingProfile()">
+          {{ isSavingProfile() ? 'Saving...' : 'Save profile' }}
+        </button>
+      </form>
+    </section>
+  }
+</main>
