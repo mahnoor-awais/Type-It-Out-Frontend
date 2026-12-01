@@ -1,0 +1,182 @@
+<main class="article-detail">
+  @if (isLoadingArticle()) {
+    <p class="article-detail-status" role="status">Loading article...</p>
+  } @else if (articleError()) {
+    <p class="article-detail-error" role="alert">{{ articleError() }}</p>
+  } @else if (article(); as currentArticle) {
+    <article>
+      <h1 class="article-detail-title">{{ currentArticle.title }}</h1>
+
+      <div class="article-detail-meta">
+        <div class="article-author">
+          @if (currentArticle.author.profileImageUrl) {
+            <img class="article-avatar" [src]="currentArticle.author.profileImageUrl" alt="" />
+          } @else {
+            <span class="article-avatar article-avatar-fallback" aria-hidden="true">
+              {{ getInitial(currentArticle.author.username) }}
+            </span>
+          }
+          <a
+            class="article-author-name"
+            [routerLink]="['/profile', currentArticle.author.username]"
+            [state]="{
+              username: currentArticle.author.username,
+              userId: currentArticle.author.id,
+            }"
+          >
+            {{ currentArticle.author.username }}
+          </a>
+          <span class="article-meta-divider" aria-hidden="true">|</span>
+          <time class="article-date" [attr.datetime]="currentArticle.createdAt">
+            {{ formattedCreatedAt }}
+          </time>
+        </div>
+
+        <button
+          class="article-like-button"
+          type="button"
+          [disabled]="isLikeRequestPending() || !canToggleLike()"
+          [class.article-like-button-active]="isLiked()"
+          [attr.aria-pressed]="isLiked()"
+          [attr.aria-label]="
+            (isLiked() ? 'Unlike article' : 'Like article') +
+            ', ' +
+            likesCount() +
+            (likesCount() === 1 ? ' like' : ' likes')
+          "
+          (click)="toggleLike()"
+        >
+          <i
+            [class.fa-solid]="isLiked()"
+            [class.fa-regular]="!isLiked()"
+            class="fa-heart"
+            aria-hidden="true"
+          ></i>
+          <span>{{ likesCount() }}</span>
+        </button>
+      </div>
+      @if (likeError()) {
+        <p class="article-detail-error" role="alert">{{ likeError() }}</p>
+      }
+
+      <div class="article-detail-content">{{ currentArticle.content }}</div>
+    </article>
+
+    <section class="article-comments" aria-labelledby="comments-heading">
+      <h2 id="comments-heading" class="article-comments-heading">
+        Comments <span>({{ currentArticle.commentsCount }})</span>
+      </h2>
+
+      <div class="comment-composer">
+        @if (currentUser()?.profileImageUrl; as profileImageUrl) {
+          <img class="article-avatar" [src]="profileImageUrl" alt="" />
+        } @else {
+          <span class="article-avatar article-avatar-fallback" aria-hidden="true">
+            {{ getInitial(currentUser()?.username) }}
+          </span>
+        }
+
+        <div class="comment-composer-body">
+          <a class="comment-user-name" routerLink="/profile">
+            {{ currentUser()?.username ?? 'You' }}
+          </a>
+          @if (currentUserError()) {
+            <p class="article-detail-error" role="alert">{{ currentUserError() }}</p>
+          }
+          <form [formGroup]="commentForm" (ngSubmit)="submitComment()" novalidate>
+            <textarea
+              id="comment-content"
+              rows="3"
+              maxlength="2000"
+              placeholder="Write a comment..."
+              formControlName="content"
+              [attr.aria-invalid]="
+                commentForm.controls.content.invalid && commentForm.controls.content.touched
+              "
+              aria-label="Write a comment"
+            ></textarea>
+            @if (commentForm.controls.content.invalid && commentForm.controls.content.touched) {
+              <p class="article-detail-error">
+                @if (commentForm.controls.content.hasError('required')) {
+                  Please enter a comment.
+                } @else {
+                  Comments must be 2000 characters or fewer.
+                }
+              </p>
+            }
+            @if (commentError()) {
+              <p class="article-detail-error" role="alert">{{ commentError() }}</p>
+            }
+            <button type="submit" [disabled]="isSubmittingComment()">
+              {{ isSubmittingComment() ? 'Posting...' : 'Done' }}
+            </button>
+          </form>
+        </div>
+      </div>
+
+      @if (isLoadingComments()) {
+        <p class="article-detail-status" role="status">Loading comments...</p>
+      } @else if (commentsError()) {
+        <p class="article-detail-error" role="alert">{{ commentsError() }}</p>
+      } @else if (comments().length === 0) {
+        <p class="comments-empty">No comments yet. Be the first to comment.</p>
+      } @else {
+        <div class="comments-list">
+          @for (comment of comments(); track comment.id) {
+            <article class="comment-item">
+              @if (comment.user.profileImageUrl) {
+                <img class="article-avatar" [src]="comment.user.profileImageUrl" alt="" />
+              } @else {
+                <span class="article-avatar article-avatar-fallback" aria-hidden="true">
+                  {{ getInitial(comment.user.username) }}
+                </span>
+              }
+              <div class="comment-item-body">
+                <div class="comment-item-header">
+                  <div class="comment-item-meta">
+                    <a
+                      class="comment-user-name"
+                      [routerLink]="['/profile', comment.user.username]"
+                      [state]="{ username: comment.user.username, userId: comment.user.id }"
+                    >
+                      {{ comment.user.username }}
+                    </a>
+                    <time [attr.datetime]="comment.createdAt">
+                      {{ formatCommentDate(comment.createdAt) }}
+                    </time>
+                  </div>
+                  @if (currentUser()?.id === comment.user.id) {
+                    <button
+                      class="comment-delete-button"
+                      type="button"
+                      [disabled]="pendingCommentDeletes().has(comment.id)"
+                      [attr.aria-label]="
+                        pendingCommentDeletes().has(comment.id)
+                          ? 'Deleting comment'
+                          : 'Delete your comment'
+                      "
+                      title="Delete comment"
+                      (click)="requestDeleteComment(comment.id)"
+                    >
+                      @if (pendingCommentDeletes().has(comment.id)) {
+                        <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+                      } @else {
+                        <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                      }
+                    </button>
+                  }
+                </div>
+                <p class="comment-content">{{ comment.content }}</p>
+                @if (commentDeleteErrors()[comment.id]) {
+                  <p class="article-detail-error" role="alert">
+                    {{ commentDeleteErrors()[comment.id] }}
+                  </p>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
+</main>

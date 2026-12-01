@@ -22,6 +22,8 @@ export class ArticleFeed implements OnInit {
   private readonly router = inject(Router);
 
   readonly articles = signal<Article[]>([]);
+  readonly pendingArticleDeletes = signal<ReadonlySet<number>>(new Set());
+  readonly articleDeleteErrors = signal<Readonly<Record<number, string>>>({});
   readonly isLoading = signal(true);
   readonly errorMessage = signal('');
   readonly feedType = input<ArticleFeedType>('latest');
@@ -102,6 +104,52 @@ export class ArticleFeed implements OnInit {
           ),
         );
       },
+    });
+  }
+
+  requestDeleteArticle(articleId: number): void {
+    if (this.feedType() !== 'mine' || this.pendingArticleDeletes().has(articleId)) {
+      return;
+    }
+
+    const article = this.articles().find((item) => item.id === articleId);
+    if (!article || !globalThis.confirm(`Delete "${article.title}"? This cannot be undone.`)) {
+      return;
+    }
+
+    this.articleDeleteErrors.update((errors) => ({ ...errors, [articleId]: '' }));
+    this.pendingArticleDeletes.update((ids) => new Set(ids).add(articleId));
+    this.articleService
+      .deleteArticle(articleId)
+      .pipe(finalize(() => this.removePendingArticleDelete(articleId)))
+      .subscribe({
+        next: () => {
+          this.articles.update((articles) => articles.filter((item) => item.id !== articleId));
+        },
+        error: (error: unknown) => {
+          if (error instanceof HttpErrorResponse && error.status === 401) {
+            this.authService.removeToken();
+            this.articleDeleteErrors.update((errors) => ({
+              ...errors,
+              [articleId]: 'Your session has expired. Please log in again.',
+            }));
+            void this.router.navigateByUrl('/login');
+            return;
+          }
+
+          this.articleDeleteErrors.update((errors) => ({
+            ...errors,
+            [articleId]: this.getErrorMessage(error, 'Unable to delete this article.'),
+          }));
+        },
+      });
+  }
+
+  private removePendingArticleDelete(articleId: number): void {
+    this.pendingArticleDeletes.update((ids) => {
+      const updatedIds = new Set(ids);
+      updatedIds.delete(articleId);
+      return updatedIds;
     });
   }
 

@@ -18,7 +18,14 @@
   } @else {
     <div class="space-y-6">
       @for (article of filteredArticles(); track article.id) {
-        <app-article-card [article]="article" />
+        <app-article-card
+          [article]="article"
+          [canEdit]="feedType() === 'mine'"
+          [canDelete]="feedType() === 'mine'"
+          [isDeleting]="pendingArticleDeletes().has(article.id)"
+          [deleteError]="articleDeleteErrors()[article.id] ?? ''"
+          (deleteRequested)="requestDeleteArticle($event)"
+        />
       }
     </div>
   }

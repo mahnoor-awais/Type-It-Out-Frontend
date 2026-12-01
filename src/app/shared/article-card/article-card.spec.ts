@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { API_BASE_URL } from '../../constants/api.constants';
 import { Article } from '../../core/models/article.models';
 import { AuthService } from '../../core/services/auth';
@@ -15,7 +16,7 @@ describe('ArticleCard', () => {
     sessionStorage.clear();
     await TestBed.configureTestingModule({
       imports: [ArticleCard],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
 
     TestBed.inject(AuthService).saveToken(createToken(1));
@@ -45,6 +46,39 @@ describe('ArticleCard', () => {
     expect(text).toContain('This is my updated content.');
     expect(text).toContain('mena_dev');
     expect(text).toContain('Nov 17, 2026');
+    expect(fixture.nativeElement.querySelector('.article-title-link')?.getAttribute('href')).toBe(
+      '/articles/1',
+    );
+    expect(fixture.nativeElement.querySelector('.article-author-link')?.getAttribute('href')).toBe(
+      '/profile/mena_dev',
+    );
+  });
+
+  it('shows the edit icon only when the parent enables editing', () => {
+    expect(fixture.nativeElement.querySelector('.article-edit-link')).toBeNull();
+
+    fixture.componentRef.setInput('canEdit', true);
+    fixture.detectChanges();
+
+    const editLink = fixture.nativeElement.querySelector('.article-edit-link') as HTMLAnchorElement;
+    expect(editLink.getAttribute('href')).toBe('/articles/1/edit');
+    expect(editLink.getAttribute('aria-label')).toBe('Edit My Updated Article');
+  });
+
+  it('emits a delete request only when the parent enables deleting', () => {
+    expect(fixture.nativeElement.querySelector('.article-delete-button')).toBeNull();
+
+    fixture.componentRef.setInput('canDelete', true);
+    fixture.detectChanges();
+    const emitSpy = vi.spyOn(component.deleteRequested, 'emit');
+
+    const button = fixture.nativeElement.querySelector(
+      '.article-delete-button',
+    ) as HTMLButtonElement;
+    expect(button.getAttribute('aria-label')).toBe('Delete My Updated Article');
+    button.click();
+
+    expect(emitSpy).toHaveBeenCalledWith(1);
   });
 
   it('truncates long content only for display', () => {

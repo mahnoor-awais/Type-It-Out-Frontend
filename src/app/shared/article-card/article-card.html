@@ -1,10 +1,52 @@
 <article class="rounded-2xl border border-border bg-surface p-6 shadow-sm">
-  <header>
-    <p class="text-sm font-medium text-muted-readable">{{ article.author.username }}</p>
-    <h3 class="article-title mt-1 font-display text-2xl font-semibold leading-tight text-ink">
-      {{ article.title }}
-    </h3>
-    <time class="mt-2 block text-xs text-muted-readable">{{ formattedCreatedAt }}</time>
+  <header class="article-card-header">
+    <div class="article-card-heading">
+      <p class="text-sm font-medium text-muted-readable">
+        <a
+          class="article-author-link hover:text-sage hover:underline"
+          [routerLink]="['/profile', article.author.username]"
+          [state]="{ username: article.author.username, userId: article.author.id }"
+        >
+          {{ article.author.username }}
+        </a>
+      </p>
+      <h3 class="article-title mt-1 font-display text-2xl font-semibold leading-tight text-ink">
+        <a class="article-title-link" [routerLink]="['/articles', article.id]">
+          {{ article.title }}
+        </a>
+      </h3>
+      <time class="mt-2 block text-xs text-muted-readable">{{ formattedCreatedAt }}</time>
+    </div>
+    @if (canEdit || canDelete) {
+      <div class="article-card-actions">
+        @if (canEdit) {
+          <a
+            class="article-edit-link"
+            [routerLink]="['/articles', article.id, 'edit']"
+            [attr.aria-label]="'Edit ' + article.title"
+            title="Edit article"
+          >
+            <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+          </a>
+        }
+        @if (canDelete) {
+          <button
+            class="article-delete-button"
+            type="button"
+            [disabled]="isDeleting"
+            [attr.aria-label]="isDeleting ? 'Deleting article' : 'Delete ' + article.title"
+            title="Delete article"
+            (click)="deleteRequested.emit(article.id)"
+          >
+            @if (isDeleting) {
+              <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+            } @else {
+              <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+            }
+          </button>
+        }
+      </div>
+    }
   </header>
 
   <p class="article-preview mt-4 whitespace-pre-line leading-7 text-ink">{{ previewContent }}</p>
@@ -12,7 +54,7 @@
   <footer class="mt-5 border-t border-border pt-4 text-sm text-muted-readable">
     <div class="flex items-center gap-5">
       <button
-        class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 hover:bg-sage-soft disabled:cursor-not-allowed disabled:opacity-60"
+        class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 hover:bg-sage-soft disabled:cursor-not-allowed disabled:opacity-60"
         type="button"
         [disabled]="isLikeRequestPending() || !canToggleLike()"
         [class.text-sage]="isLiked()"
@@ -38,6 +80,9 @@
     </div>
     @if (likeError()) {
       <p class="mt-2 text-xs text-muted-readable" role="alert">{{ likeError() }}</p>
+    }
+    @if (deleteError) {
+      <p class="mt-2 text-xs text-red-700" role="alert">{{ deleteError }}</p>
     }
   </footer>
 </article>

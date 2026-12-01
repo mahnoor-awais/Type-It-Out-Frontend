@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, Input, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { Article } from '../../core/models/article.models';
 import { AuthService } from '../../core/services/auth';
@@ -10,7 +11,7 @@ const ARTICLE_PREVIEW_LIMIT = 220;
 
 @Component({
   standalone: true,
-  imports: [],
+  imports: [RouterLink],
   selector: 'app-article-card',
   styleUrl: './article-card.css',
   templateUrl: './article-card.html',
@@ -30,6 +31,13 @@ export class ArticleCard {
     this.likeError.set('');
     this.loadLikeState(article);
   }
+
+  @Input() canEdit = false;
+  @Input() canDelete = false;
+  @Input() isDeleting = false;
+  @Input() deleteError = '';
+
+  @Output() readonly deleteRequested = new EventEmitter<number>();
 
   get article(): Article {
     return this.articleValue;

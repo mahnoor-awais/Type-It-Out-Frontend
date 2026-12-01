@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { API_BASE_URL } from '../../constants/api.constants';
 import { AuthService } from './auth';
 import { authInterceptor } from '../interceptors/auth.interceptor';
-import { Article } from '../models/article.models';
+import { Article, ArticleCommentsResponse } from '../models/article.models';
 import { ArticleService } from './article';
 
 describe('ArticleService', () => {
@@ -52,6 +52,65 @@ describe('ArticleService', () => {
     request.flush(articles);
 
     expect(response).toEqual(articles);
+  });
+
+  it('gets an article by its detail query parameter', () => {
+    let response: Article | undefined;
+
+    service.getArticleById(1).subscribe((result) => (response = result));
+
+    const request = httpTestingController.expectOne(
+      (httpRequest) =>
+        httpRequest.url === `${API_BASE_URL}/Articles/articleDetail` &&
+        httpRequest.params.get('id') === '1',
+    );
+    expect(request.request.method).toBe('GET');
+    request.flush(createArticle(1));
+
+    expect(response?.id).toBe(1);
+  });
+
+  it('gets article comments', () => {
+    const comments = {
+      articleId: 1,
+      commensCount: 1,
+      comments: [
+        {
+          id: 2,
+          user: { id: 5, username: 'julia', profileImageUrl: null },
+          content: 'A thoughtful comment',
+          createdAt: '2026-11-24T12:42:36.5715255',
+        },
+      ],
+    };
+    let response: ArticleCommentsResponse | undefined;
+
+    service.getArticleComments(1).subscribe((result) => (response = result));
+
+    const request = httpTestingController.expectOne(`${API_BASE_URL}/Articles/1/comments`);
+    expect(request.request.method).toBe('GET');
+    request.flush(comments);
+
+    expect(response).toEqual(comments);
+  });
+
+  it('posts a comment with only its content', () => {
+    const requestBody = { content: 'A comment' };
+
+    service.addArticleComment(1, requestBody).subscribe();
+
+    const request = httpTestingController.expectOne(`${API_BASE_URL}/Articles/1/comments`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(requestBody);
+    request.flush({ id: 2, articleId: 1, userId: 5, ...requestBody });
+  });
+
+  it('deletes a comment from its article endpoint', () => {
+    service.deleteArticleComment(1, 2).subscribe();
+
+    const request = httpTestingController.expectOne(`${API_BASE_URL}/Articles/1/comments/2`);
+    expect(request.request.method).toBe('DELETE');
+    request.flush({ message: 'Comment deleted successfully.' });
   });
 
   it('gets following articles with the authenticated token and no user id parameter', () => {
@@ -166,6 +225,37 @@ describe('ArticleService', () => {
     expect(request.request.headers.get('Authorization')).toBe(`Bearer ${token}`);
     request.flush(null);
   });
+
+  it('updates an article with only its title and content', () => {
+    const token = createToken(7);
+    TestBed.inject(AuthService).saveToken(token);
+    const update = {
+      title: 'Updated title',
+      content: 'Updated content',
+    };
+    const response = {
+      message: 'Article updated successfully.',
+      id: 2,
+      ...update,
+      updatedAt: '2026-11-26T12:00:00',
+    };
+
+    service.updateArticle(2, update).subscribe((result) => expect(result).toEqual(response));
+
+    const request = httpTestingController.expectOne(`${API_BASE_URL}/Articles/2`);
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual(update);
+    expect(request.request.headers.get('Authorization')).toBe(`Bearer ${token}`);
+    request.flush(response);
+  });
+
+  it('deletes an article from its article endpoint', () => {
+    service.deleteArticle(2).subscribe();
+
+    const request = httpTestingController.expectOne(`${API_BASE_URL}/Articles/2`);
+    expect(request.request.method).toBe('DELETE');
+    request.flush({ message: 'Article deleted successfully.' });
+  });
 });
 
 function createToken(userId: number): string {
@@ -176,4 +266,17 @@ function createToken(userId: number): string {
     exp: Math.floor(Date.now() / 1000) + 3600,
   });
   return `${encode('{"alg":"HS256","typ":"JWT"}')}.${encode(payload)}.${encode('signature')}`;
+}
+
+function createArticle(id: number): Article {
+  return {
+    id,
+    title: 'Article title',
+    content: 'Article content',
+    createdAt: '2026-11-17T12:55:40.252454',
+    updatedAt: null,
+    likesCount: 0,
+    commentsCount: 0,
+    author: { id: 5, username: 'julia', profileImageUrl: null },
+  };
 }

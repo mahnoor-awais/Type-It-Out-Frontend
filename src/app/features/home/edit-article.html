@@ -1,0 +1,65 @@
+<main class="edit-article-screen">
+  <h1 class="edit-article-heading">Update article</h1>
+
+  @if (isLoadingArticle()) {
+    <p class="edit-article-status" role="status">Loading article...</p>
+  } @else if (loadError()) {
+    <p class="edit-article-error" role="alert">{{ loadError() }}</p>
+    <a class="edit-article-cancel" routerLink="/my-articles">Back to My Articles</a>
+  } @else if (article()) {
+    <form
+      class="edit-article-form"
+      [formGroup]="articleForm"
+      (ngSubmit)="submitUpdate()"
+      novalidate
+    >
+      <label for="edit-article-title">Title</label>
+      <input
+        id="edit-article-title"
+        type="text"
+        autocomplete="off"
+        formControlName="title"
+        [attr.aria-invalid]="
+          articleForm.controls.title.invalid && articleForm.controls.title.touched
+        "
+        [attr.aria-describedby]="
+          articleForm.controls.title.invalid && articleForm.controls.title.touched
+            ? 'edit-article-title-error'
+            : null
+        "
+      />
+      @if (articleForm.controls.title.invalid && articleForm.controls.title.touched) {
+        <p id="edit-article-title-error" class="edit-article-error">Title is required.</p>
+      }
+
+      <label for="edit-article-content">Content</label>
+      <textarea
+        id="edit-article-content"
+        rows="12"
+        formControlName="content"
+        [attr.aria-invalid]="
+          articleForm.controls.content.invalid && articleForm.controls.content.touched
+        "
+        [attr.aria-describedby]="
+          articleForm.controls.content.invalid && articleForm.controls.content.touched
+            ? 'edit-article-content-error'
+            : null
+        "
+      ></textarea>
+      @if (articleForm.controls.content.invalid && articleForm.controls.content.touched) {
+        <p id="edit-article-content-error" class="edit-article-error">Content is required.</p>
+      }
+
+      @if (saveError()) {
+        <p class="edit-article-error" role="alert">{{ saveError() }}</p>
+      }
+
+      <div class="edit-article-actions">
+        <button type="submit" [disabled]="isSavingArticle()">
+          {{ isSavingArticle() ? 'Saving...' : 'Save changes' }}
+        </button>
+        <a class="edit-article-cancel" routerLink="/my-articles">Cancel</a>
+      </div>
+    </form>
+  }
+</main>

@@ -25,6 +25,7 @@ describe('ArticleFeed', () => {
 
   afterEach(() => {
     httpTestingController.verify();
+    vi.unstubAllGlobals();
   });
 
   it('loads and displays articles from the API', async () => {
@@ -103,6 +104,43 @@ describe('ArticleFeed', () => {
     ) as NodeListOf<HTMLElement>;
     const titles = Array.from(headings, (heading) => heading.textContent?.trim());
     expect(titles).toEqual(['First article', 'Second article']);
+    const editLinks = fixture.nativeElement.querySelectorAll(
+      'app-article-card .article-edit-link',
+    ) as NodeListOf<HTMLAnchorElement>;
+    expect(editLinks).toHaveLength(2);
+    expect(editLinks[0].getAttribute('href')).toBe('/articles/1/edit');
+  });
+
+  it('confirms article deletion, calls the API, and removes the article on success', async () => {
+    TestBed.inject(AuthService).saveToken(createToken(7));
+    fixture.componentRef.setInput('feedType', 'mine');
+    fixture.detectChanges();
+    httpTestingController
+      .expectOne(`${API_BASE_URL}/User/7/articles`)
+      .flush([createArticle(1, 7, 'Article to delete')]);
+    fixture.detectChanges();
+    httpTestingController.expectOne(`${API_BASE_URL}/Articles/1/likes`).flush({
+      articleId: 1,
+      likesCount: 0,
+      users: [],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const confirmSpy = vi.fn(() => true);
+    vi.stubGlobal('confirm', confirmSpy);
+    (fixture.nativeElement.querySelector('.article-delete-button') as HTMLButtonElement).click();
+
+    expect(confirmSpy).toHaveBeenCalledWith(
+      'Delete "Article to delete"? This cannot be undone.',
+    );
+    const deleteRequest = httpTestingController.expectOne(`${API_BASE_URL}/Articles/1`);
+    expect(deleteRequest.request.method).toBe('DELETE');
+    deleteRequest.flush({ message: 'Article deleted successfully.' });
+    fixture.detectChanges();
+
+    expect(component.articles()).toEqual([]);
+    expect(fixture.nativeElement.textContent).toContain("You haven't written any articles yet.");
   });
 
   it('loads liked articles from the logged-in user liked articles endpoint', async () => {
