@@ -1,0 +1,159 @@
+.user-profile-page {
+  width: min(100%, 56rem);
+  margin: 0 auto;
+  color: var(--color-ink);
+}
+
+.user-profile-header {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 1.5rem;
+}
+
+.user-profile-avatar {
+  width: 6rem;
+  height: 6rem;
+  flex: 0 0 6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.user-profile-avatar-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-sage-soft);
+  color: var(--color-sage);
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.user-profile-identity {
+  min-width: 0;
+  flex: 1;
+}
+
+.user-profile-identity h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 700;
+}
+
+.user-profile-bio {
+  margin: 0.5rem 0 0;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.user-profile-bio-empty,
+.user-profile-status,
+.user-profile-empty,
+.user-profile-stats {
+  color: var(--color-muted-readable);
+}
+
+.user-profile-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0.75rem 0 0;
+  font-size: 0.875rem;
+}
+
+.user-profile-count-button {
+  border: 0;
+  border-radius: var(--button-radius);
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.user-profile-count-button:hover {
+  color: var(--color-sage);
+  text-decoration: underline;
+}
+
+.user-profile-follow {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.user-profile-follow button {
+  min-width: 6rem;
+  border: 1px solid var(--color-sage);
+  border-radius: var(--button-radius);
+  padding: 0.6rem 1rem;
+  background: var(--color-sage);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.user-profile-follow button:hover:not(:disabled) {
+  background: #435745;
+}
+
+.user-profile-follow button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.user-profile-articles {
+  padding-top: 1.5rem;
+}
+
+.user-profile-articles h2 {
+  margin: 0 0 1rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.user-profile-article-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  min-width: 0;
+}
+
+.user-profile-article-list > app-article-card {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.user-profile-error {
+  margin: 0.25rem 0;
+  color: #b42318;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 42rem) {
+  .user-profile-header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .user-profile-avatar {
+    width: 4.5rem;
+    height: 4.5rem;
+    flex-basis: 4.5rem;
+  }
+
+  .user-profile-avatar-fallback {
+    font-size: 1.5rem;
+  }
+
+  .user-profile-follow {
+    width: 100%;
+    margin-left: 5.75rem;
+  }
+}

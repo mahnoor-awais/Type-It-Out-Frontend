@@ -1,0 +1,178 @@
+<main class="user-profile-page">
+  @if (isLoadingProfile()) {
+    <p class="user-profile-status" role="status">Loading profile...</p>
+  } @else if (profileError()) {
+    <p class="user-profile-error" role="alert">{{ profileError() }}</p>
+  } @else if (profile(); as user) {
+    <section class="user-profile-header" aria-labelledby="user-profile-heading">
+      @if (user.profileImageUrl) {
+        <img class="user-profile-avatar" [src]="user.profileImageUrl" alt="" />
+      } @else {
+        <span class="user-profile-avatar user-profile-avatar-fallback" aria-hidden="true">
+          {{ getInitial(user.username) }}
+        </span>
+      }
+
+      <div class="user-profile-identity">
+        <h1 id="user-profile-heading">{{ user.username }}</h1>
+        @if (user.bio) {
+          <p class="user-profile-bio">{{ user.bio }}</p>
+        } @else {
+          <p class="user-profile-bio user-profile-bio-empty">No bio yet.</p>
+        }
+        <p class="user-profile-stats">
+          <span>{{ user.articlesCount }} articles</span>
+          <button
+            class="user-profile-count-button"
+            type="button"
+            [attr.aria-label]="'View ' + user.followersCount + ' followers'"
+            (click)="openConnections('followers')"
+          >
+            {{ user.followersCount }} followers
+          </button>
+          <button
+            class="user-profile-count-button"
+            type="button"
+            [attr.aria-label]="'View ' + user.followingCount + ' following'"
+            (click)="openConnections('following')"
+          >
+            {{ user.followingCount }} following
+          </button>
+        </p>
+      </div>
+
+      @if (user.id !== viewerId()) {
+        <div class="user-profile-follow">
+          @if (isLoadingFollowState()) {
+            <button type="button" disabled>Loading...</button>
+          } @else if (followStateError()) {
+            <p class="user-profile-error" role="alert">{{ followStateError() }}</p>
+          } @else {
+            <button
+              type="button"
+              [disabled]="isFollowRequestPending()"
+              [attr.aria-pressed]="isFollowingProfile()"
+              (click)="toggleFollow()"
+            >
+              @if (isFollowRequestPending()) {
+                Updating...
+              } @else {
+                {{ isFollowingProfile() ? 'Unfollow' : 'Follow' }}
+              }
+            </button>
+          }
+          @if (followError()) {
+            <p class="user-profile-error" role="alert">{{ followError() }}</p>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="user-profile-articles" aria-labelledby="user-articles-heading">
+      <h2 id="user-articles-heading">Articles by {{ user.username }}</h2>
+      @if (isLoadingArticles()) {
+        <p class="user-profile-status" role="status">Loading articles...</p>
+      } @else if (articlesError()) {
+        <p class="user-profile-error" role="alert">{{ articlesError() }}</p>
+      } @else if (articles().length === 0) {
+        <p class="user-profile-empty">This user hasn't published any articles yet.</p>
+      } @else {
+        <div class="user-profile-article-list">
+          @for (article of articles(); track article.id) {
+            <app-article-card [article]="article" />
+          }
+        </div>
+      }
+    </section>
+  }
+
+  @if (connectionsListType(); as listType) {
+    <div class="connections-modal-backdrop">
+      <section
+        class="connections-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="connections-modal-heading"
+      >
+        <header class="connections-modal-header">
+          <h2 id="connections-modal-heading">
+            {{ listType === 'followers' ? 'Followers' : 'Following' }}
+          </h2>
+          <button
+            class="connections-modal-close"
+            type="button"
+            aria-label="Close connections list"
+            (click)="closeConnections()"
+          >
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        </header>
+
+        <div class="connections-modal-content">
+          @if (isLoadingConnections()) {
+            <p class="user-profile-status" role="status">Loading {{ listType }}...</p>
+          } @else if (connectionsError()) {
+            <p class="user-profile-error" role="alert">{{ connectionsError() }}</p>
+          } @else if (connections().length === 0) {
+            <p class="user-profile-empty">No {{ listType }} yet.</p>
+          } @else {
+            <ul class="connections-modal-list">
+              @for (connection of connections(); track connection.id) {
+                <li class="connections-modal-user">
+                  @if (connection.profileImageUrl) {
+                    <img
+                      class="connections-modal-avatar"
+                      [src]="connection.profileImageUrl"
+                      alt=""
+                    />
+                  } @else {
+                    <span
+                      class="connections-modal-avatar connections-modal-avatar-fallback"
+                      aria-hidden="true"
+                    >
+                      {{ getInitial(connection.username) }}
+                    </span>
+                  }
+                  <a
+                    class="connections-modal-username"
+                    [routerLink]="['/profile', connection.username]"
+                    [state]="{ username: connection.username, userId: connection.id }"
+                    (click)="closeConnections()"
+                  >
+                    {{ connection.username }}
+                  </a>
+                  @if (connection.id !== viewerId()) {
+                    <button
+                      class="connections-modal-follow"
+                      type="button"
+                      [disabled]="
+                        pendingConnectionFollowIds().has(connection.id) ||
+                        isLoadingFollowState() ||
+                        !!followStateError()
+                      "
+                      [attr.aria-pressed]="isFollowingConnection(connection.id)"
+                      (click)="toggleConnectionFollow(connection)"
+                    >
+                      @if (pendingConnectionFollowIds().has(connection.id)) {
+                        Updating...
+                      } @else if (isLoadingFollowState()) {
+                        Loading...
+                      } @else if (followStateError()) {
+                        Unavailable
+                      } @else {
+                        {{ isFollowingConnection(connection.id) ? 'Unfollow' : 'Follow' }}
+                      }
+                    </button>
+                  }
+                  @if (connectionFollowErrors()[connection.id]; as followError) {
+                    <p class="connections-modal-error" role="alert">{{ followError }}</p>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </section>
+    </div>
+  }
+</main>
